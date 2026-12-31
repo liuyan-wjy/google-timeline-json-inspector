@@ -1,0 +1,19 @@
+{
+  "name": "google-timeline-json-inspector",
+  "version": "1.0.0",
+  "description": "Zero-dependency local schema inspector and synthetic fixture generator for Android Timeline.json (semanticSegments), iOS location-history.json, legacy timelineObjects, and Google Takeout Records.json.",
+  "type": "module",
+  "bin": {
+    "inspect-timeline": "./bin/inspect-timeline.mjs"
+  },
+  "keywords": [
+    "google-maps-timeline",
+    "google-location-history",
+    "semantic-segments",
+    "google-takeout",
+    "timeline-visualizer",
+    "travel-map"
+  ],
+  "homepage": "https://maptimelinevisualizer.com",
+  "license": "MIT"
+}
