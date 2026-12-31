@@ -17,6 +17,8 @@ After Google migrated Timeline (Location History) storage from cloud servers (`m
 | `legacy_semantic_timeline_objects` | `2024_JANUARY.json` | `{ "timelineObjects": [...] }` | `latitudeE7` / `longitudeE7` integers (`÷ 1e7`) |
 | `takeout_records_json` | `Records.json` | `{ "locations": [...] }` | `latitudeE7` / `longitudeE7` integers (`÷ 1e7`) |
 
+The iPhone row is based on publicly described samples and has not been checked against every app version. If your file looks different, please open an issue with the field names only, never your real coordinates.
+
 ---
 
 ## Quick Start (100% Offline, No `npm install` Needed)
@@ -33,7 +35,7 @@ Output (summary counts only — never prints street addresses or raw coordinates
   "stays": 2,
   "moves": 1,
   "validCoordinates": 4,
-  "approxGreatCircleKm": 1556.5,
+  "approxGreatCircleKm": 1555.3,
   "earliestTimestamp": "2026-06-10T09:00:00.000+01:00",
   "latestTimestamp": "2026-06-15T10:00:00.000+02:00"
 }
@@ -45,7 +47,7 @@ Output (summary counts only — never prints street addresses or raw coordinates
 
 - **Android**: Open **Settings → Location → Location services → Timeline → Export Timeline data** (`Timeline.json`).
 - **iPhone / iPad**: Open **Google Maps → Profile picture → Settings → Location & Privacy (or Personal content) → Export Timeline data → Save to Files** (`location-history.json`).
-- Step-by-step screenshots & troubleshooting: **[How to Export Google Timeline](https://maptimelinevisualizer.com/how-to-export-google-timeline)**.
+- Step-by-step guide & troubleshooting: **[How to Export Google Timeline](https://maptimelinevisualizer.com/how-to-export-google-timeline)**.
 
 ## Browser-Local Video Rendering
 
