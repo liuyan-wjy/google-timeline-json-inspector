@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Google Maps Timeline JSON Schema Reference & Local Inspector</title>
+  <meta name="description" content="Field-by-field schema guide and zero-upload browser inspector for Android Timeline.json (semanticSegments), iPhone location-history.json, legacy timelineObjects, and Google Takeout Records.json." />
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; }
+    body { max-width: 820px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    h1, h2 { line-height: 1.25; }
+    table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 0.95rem; }
+    th, td { border: 1px solid rgba(128,128,128,0.35); padding: 0.6rem 0.75rem; text-align: left; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; }
+    pre { padding: 1rem; border-radius: 8px; background: rgba(128,128,128,0.12); overflow-x: auto; }
+    .box { border: 1px solid rgba(128,128,128,0.35); border-radius: 10px; padding: 1.25rem; margin: 1.5rem 0; }
+    a { color: #0b6bcb; }
+    @media (prefers-color-scheme: dark) { a { color: #58a6ff; } }
+  </style>
+</head>
+<body>
+  <h1>Google Maps Timeline JSON Schema Reference &amp; Local Inspector</h1>
+  <p>Since Google migrated Maps Timeline storage from cloud servers to individual mobile devices, exported JSON archives use four different structures depending on operating system and export date. This reference documents each format and includes an offline schema checker.</p>
+
+  <div class="box">
+    <strong>Turn your Timeline JSON into a travel route video locally:</strong>
+    <ul>
+      <li><a href="https://maptimelinevisualizer.com/">Timeline Visualizer — Free Browser-Local 1080p MP4 Travel Map Video Maker</a> (no file upload, no watermark, no sign-up, inferred 5 km home privacy filter)</li>
+      <li><a href="https://maptimelinevisualizer.com/how-to-export-google-timeline">How to Export Google Maps Timeline on Android &amp; iPhone (Step-by-Step Guide)</a></li>
+      <li><a href="https://maptimelinevisualizer.com/pro">Timeline Visualizer Pro — 6 Map Styles, 9:16 / 1:1 / 16:9 &amp; 4K 60fps Hardware Encoding</a></li>
+    </ul>
+  </div>
+
+  <h2>1. Comparison of the Four Google Timeline Export Formats</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Format</th>
+        <th>Default File</th>
+        <th>Root JSON Key</th>
+        <th>Coordinate Encoding</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Android On-Device</td>
+        <td><code>Timeline.json</code></td>
+        <td><code>{ "semanticSegments": [...] }</code></td>
+        <td>Degree string (<code>"38.7223°, -9.1393°"</code>)</td>
+      </tr>
+      <tr>
+        <td>iPhone / iPad On-Device</td>
+        <td><code>location-history.json</code></td>
+        <td>Top-level array <code>[...]</code> with <code>visit</code> / <code>activity</code> / <code>timelinePath</code></td>
+        <td><code>"geo:38.7223,-9.1393"</code> or degree string</td>
+      </tr>
+      <tr>
+        <td>Legacy Semantic Takeout</td>
+        <td><code>YYYY_MONTH.json</code></td>
+        <td><code>{ "timelineObjects": [...] }</code></td>
+        <td><code>latitudeE7</code>, <code>longitudeE7</code> integers</td>
+      </tr>
+      <tr>
+        <td>Raw Takeout Dump</td>
+        <td><code>Records.json</code></td>
+        <td><code>{ "locations": [...] }</code></td>
+        <td><code>latitudeE7</code>, <code>longitudeE7</code> integers</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>2. Local Browser Schema Checker (Zero Network Requests)</h2>
+  <p>Select any Timeline JSON file below to verify which schema it uses and how many stays and movement paths it contains. Everything runs locally via <code>FileReader</code> in your browser tab.</p>
+  <div class="box">
+    <input type="file" id="fileInput" accept=".json,application/json" />
+    <pre id="out">No file selected yet.</pre>
+  </div>
+
+  <h2>3. Open-Source CLI</h2>
+  <p>Source code and synthetic test fixtures are available under the MIT License at <a href="https://github.com/liuyan-wjy/google-timeline-json-inspector">github.com/liuyan-wjy/google-timeline-json-inspector</a>.</p>
+
+  <script>
+    function parseCoord(raw) {
+      if (!raw || typeof raw !== 'string') return null;
+      const parts = raw.trim().replace(/^geo:/i, '').split(',').map(s => parseFloat(s.replace(/°/g, '').trim()));
+      if (parts.length < 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) return null;
+      return Math.abs(parts[0]) <= 90 && Math.abs(parts[1]) <= 180 ? parts : null;
+    }
+    document.getElementById('fileInput').addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const out = document.getElementById('out');
+      try {
+        const data = JSON.parse(await f.text());
+        let format = 'unknown', stays = 0, moves = 0, coords = 0;
+        if (data && !Array.isArray(data) && Array.isArray(data.semanticSegments)) {
+          format = 'android_semantic_segments';
+          for (const s of data.semanticSegments) {
+            if (s.visit) { stays++; if (parseCoord(s.visit?.topCandidate?.placeLocation?.latLng)) coords++; }
+            if (Array.isArray(s.timelinePath)) { moves++; for (const p of s.timelinePath) if (parseCoord(p.point)) coords++; }
+          }
+        } else if (Array.isArray(data)) {
+          format = 'ios_location_history_array';
+          for (const s of data) {
+            if (s.visit) { stays++; if (parseCoord(s.visit?.topCandidate?.placeLocation)) coords++; }
+            if (Array.isArray(s.timelinePath)) { moves++; for (const p of s.timelinePath) if (parseCoord(p.point)) coords++; }
+          }
+        } else if (data && Array.isArray(data.timelineObjects)) {
+          format = 'legacy_semantic_timeline_objects';
+          for (const o of data.timelineObjects) {
+            if (o.placeVisit) { stays++; coords++; }
+            if (o.activitySegment) moves++;
+          }
+        } else if (data && Array.isArray(data.locations)) {
+          format = 'takeout_records_json';
+          coords = data.locations.length;
+        }
+        out.textContent = JSON.stringify({ fileSizeMB: +(f.size / 1048576).toFixed(2), format, stays, moves, validCoordinates: coords }, null, 2);
+      } catch (err) {
+        out.textContent = 'Invalid JSON file: ' + err.message;
+      }
+    });
+  </script>
+</body>
+</html>
